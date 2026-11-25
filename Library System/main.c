@@ -54,7 +54,7 @@ int main() {
                         printf("\nChoose the user number from above to see user's profile. Type 0 to return: ");
                         scanf(" %d", &c);
                         if (c) {
-                            profile(users[n[c - 1]]);
+                            profile(&users[n[c - 1]]);
                         }
                         break;
                     }
@@ -96,7 +96,7 @@ int main() {
                 break;
             }
             case '3':
-                return 0;
+                break;
 
             default:
                 printf("Invalid input");
@@ -104,6 +104,7 @@ int main() {
             }
         }
     }
+    reloadFile();
 }
 
 int isLoggedIn() {
@@ -126,9 +127,7 @@ int isLoggedIn() {
 }
 
 /* Plan
-
+1. book and user profile full view
 2. make sure to use some of books elemnnt with user such as books keeping duration.
-3. make a profile loading function
 4. make sure to update dues, book kept duration etc with current date
-5. use file handling for better data arrangement
 */

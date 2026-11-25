@@ -7,9 +7,7 @@
 void registerBook() {
     int n, u = *bookNum;
     fbook = fopen(File_Book,"a+");
-    counter = fopen("counter.txt", "a+");
     fseek(fbook,0,SEEK_END);
-    fseek(counter,0,SEEK_END);
     printf("Enter the number of new books you want to register: ");
     scanf(" %d", &n);
     // need to comp n and u (but if i use file handling then i dont need it)
@@ -23,20 +21,20 @@ void registerBook() {
         printf("Input author: ");
         scanf(" %s", (books + u + i)->author); // i dont need address bcz using both pinter and array name which is pointer
         printf("Input semester: ");
-        scanf(" %d", &(books + u + i)->sem); // need address for as it directes to an integer
+        scanf(" %s", (books + u + i)->sem); // need address for as it directes to an integer
         printf("Input catagory: ");
         scanf(" %s", (books + u + i)->catg);
         printf("Input amount: ");
         scanf(" %d", &am);
         (books + u + i)->total += am;
-        fprintf(fbook,"%8d|%30s|%30s|%10s|%5d|%6d|%10d|%10d|%10s\n",books[u+i].id,books[u+i].name,books[u+i].author,books[u+i].catg,books[u+i].sem,books[u+i].total,books[u+i].booklent,books[u+i].available,books[u+i].status);
+        updateBookStatus((books+u+i));
+        fprintf(fbook,"%8d|%30s|%30s|%10s|%5s|%6d|%10d|%10d|%10s\n",books[u+i].id,books[u+i].name,books[u+i].author,books[u+i].catg,books[u+i].sem,books[u+i].total,books[u+i].booklent,books[u+i].available,books[u+i].status);
     }
     // updating how many books has been registered and adding with the previous number
     *bookNum += n;
-    fprintf(counter,"\n%10d%10d",userCount,bookCount);
+    updateCounter();
     printf("Registration has been completed.\n");
      fclose(fbook);
-    fclose(counter);
 }
 
 void searchBook(int n[]) {
@@ -203,7 +201,7 @@ void bookProfile(Book books) {
             break;
         case 4:
             printf("Input semester: ");
-            scanf(" %d", &books.sem);
+            scanf(" %s", books.sem);
             break;
         case 5:
             printf("Input category: ");
@@ -229,5 +227,17 @@ void bookProfile(Book books) {
     default:
         printf("Invalid choice!\n");
         break;
+    }
+}
+
+void updateBookStatus(Book *bk){
+    if(strcmp(bk->status,"new")){
+        strcpy(bk->status,"new");
+    }
+    else if(bk->available > 0){
+        strcpy(bk->status,"available");
+    }
+    else{
+        strcpy(bk->status,"allbooked");
     }
 }

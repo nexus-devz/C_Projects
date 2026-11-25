@@ -14,10 +14,11 @@ extern Book *books;
 extern int *userNum, *bookNum;
 extern FILE* fmem, *fbook, *counter;
 // Lend a book to a user
-void lentBooks();
+void lentBooks(User* mem );
+void returnBook(User *mem);
 
 // Return a book from a user
-void returnBook();
+// void returnBook(User *mem);
 
 // Display all books lent to a user
 void showUserBooks();
@@ -28,4 +29,7 @@ void dynamicArrayLoad();
 
 void loadUserArray();
 void loadBooksArray();
+void updateCounter();
+void reloadFile();
+
 #endif

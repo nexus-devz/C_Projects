@@ -11,7 +11,7 @@ typedef struct Book {
     int total;
     int booklent;
     int available;
-    int sem;
+    char sem[6];
 } Book;
 
 void registerBook();
@@ -21,5 +21,6 @@ void searchBookByAuthor(int n[]);
 void searchBookById(int n[]);
 void searchBookByCatagory(int n[]);
 void bookProfile(Book books);
+void updateBookStatus(Book *bk);
 
 #endif
