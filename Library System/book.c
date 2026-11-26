@@ -169,7 +169,7 @@ void bookProfile(Book books) {
     printf("Name: %s\n", books.name);
     printf("Id: %d\n", books.id);
     printf("Dept: %s\n", books.catg);
-    printf("Semester: %d\n", books.sem);
+    printf("Semester: %s\n", books.sem);
     // printf("books borrowed: %d\n", books.booksKept);
     // printf("Due: %d\n", books.due);
     printf("Status: %s\n", books.status);

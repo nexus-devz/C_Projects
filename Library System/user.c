@@ -76,8 +76,8 @@ void searchByName(int n[]) {
 void searchById(int n[]) {
     // make this a search by name function**
     int id;
-    printf("\nEnter name: ");
-    scanf(" %d", id);
+    printf("\nEnter id: ");
+    scanf(" %d", &id);
     int found = 0;
     for (int i = 0; i < userCount; i++) {
 
