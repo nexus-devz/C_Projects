@@ -1,0 +1,3 @@
+H:/Code with repository/nexus-devz/C_Projects/Library System(c++)/backend/build-mingw/CMakeFiles/library.dir
+H:/Code with repository/nexus-devz/C_Projects/Library System(c++)/backend/build-mingw/CMakeFiles/edit_cache.dir
+H:/Code with repository/nexus-devz/C_Projects/Library System(c++)/backend/build-mingw/CMakeFiles/rebuild_cache.dir

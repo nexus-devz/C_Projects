@@ -1,68 +1,255 @@
-#include"database.h"
-#include<iostream>
 
-void displayBook(const Book& book) {
+#include <drogon/drogon.h>
+#include "Database.h"
 
-    std::cout << "\nID: " << book.id;
-    std::cout << "\nTitle: " << book.title;
-    std::cout << "\nAuthor: " << book.author;
-    std::cout << "\nCategory: " << book.category;
-    std::cout << "\nSemester: " << book.semester;
-
-    std::cout << "\nTotal copies: " << book.total;
-    std::cout << "\nBorrowed copies: " << book.borrowed;
-    std::cout << "\nAvailable copies: " << book.available;
-
-    std::cout << "\nStatus: " << book.status << "\n";
+int main() {
+    Database db;
+    if (!db.connect("database/Library.db")) {
+    std::cerr << "Database connection failed. Server not started.\n";
+    return 1;
 }
+    // Register our first API endpoint
+    drogon::app().registerHandler(
+        "/api/health",
 
-int main(){
-    Database Db;
+        [](const drogon::HttpRequestPtr& req,
+           std::function<void(const drogon::HttpResponsePtr&)>&& callback) {
 
-    if(!Db.connect("database/Library.db")){
-        return 1;
-    }
+            Json::Value response;
+            response["status"] = "ok";
+            response["message"] = "Library API is running";
 
-    if(!Db.innitializeTables()){
-        return 1;
-    }
+            auto resp = drogon::HttpResponse::newHttpJsonResponse(response);
 
-    Book book;
-    
-    book.title = "ds";
-    book.author = "rosen";
-    book.category ="cse";
-    book.semester = "2nd";
-    book.total = 100;
+            resp->addHeader(
+    "Access-Control-Allow-Origin",
+    "http://localhost:5500"
+);
 
-    if(!Db.addBook(book)){
-        cout << "Book is not added"<<endl;
-    }
+            callback(resp);
+        },
 
-    cout << "\n===== ALL BOOKS =====\n";
+        {drogon::Get}
+    );
+    //Get all books
+    drogon::app().registerHandler(
+    "/api/books",
 
-    vector<Book> books = Db.getAllBooks();
+    [&db](const drogon::HttpRequestPtr& req,
+          std::function<void(const drogon::HttpResponsePtr&)>&& callback) {
 
-    for (const Book& book : books) {
-        displayBook(book);
-    }
+        // Get books from SQLite
+        vector<Book> books = db.getAllBooks();
 
-    // Test 2: Retrieve a particular book
+        // Convert books into JSON array
+        Json::Value booksJson(Json::arrayValue);
 
-    std::cout << "\n===== SEARCH BY ID =====\n";
+        for (const Book& book : books) {
+            Json::Value item;
 
-    int id;
+            item["id"] = book.id;
+            item["title"] = book.title;
+            item["author"] = book.author;
+            item["category"] = book.category;
+            item["semester"] = book.semester;
+            item["total"] = book.total;
+            item["borrowed"] = book.borrowed;
+            item["available"] = book.available;
+            item["status"] = book.status;
 
-    cout << "Enter book ID: ";
-    cin >> id;
+            booksJson.append(item);
+        }
 
-    if (Db.getBookById(id, book)) {
-        displayBook(book);
-    }
-    else {
-        std::cout << "Book not found!\n";
-    }
+        // Create final response
+        Json::Value response;
+        response["books"] = booksJson;
+
+        auto resp = drogon::HttpResponse::newHttpJsonResponse(response);
+
+        resp->addHeader(
+    "Access-Control-Allow-Origin",
+    "http://localhost:5500"
+);
+
+        callback(resp);
+    },
+
+    {drogon::Get}
+);
+
+    //get book by id
+    drogon::app().registerHandler(
+    "/api/books/{1}",
+
+    [&db](const drogon::HttpRequestPtr& req,
+      std::function<void(const drogon::HttpResponsePtr&)>&& callback,
+      const std::string& idStr) {
+
+        // Convert string to integer
+        int id;
+
+        try {
+            id = std::stoi(idStr);
+        }
+        catch (...) {
+            Json::Value error;
+            error["error"] = "Invalid book ID";
+
+            auto resp = drogon::HttpResponse::newHttpJsonResponse(error);
+            resp->setStatusCode(drogon::k400BadRequest);
+            resp->addHeader("Access-Control-Allow-Origin",
+                            "http://127.0.0.1:5500");
+
+            callback(resp);
+            return;
+        }
+
+        // Retrieve book from database
+        Book book;
+
+        if (!db.getBookById(id, book)) {
+            Json::Value error;
+            error["error"] = "Book not found";
+
+            auto resp = drogon::HttpResponse::newHttpJsonResponse(error);
+            resp->setStatusCode(drogon::k404NotFound);
+            resp->addHeader("Access-Control-Allow-Origin",
+                            "http://127.0.0.1:5500");
+
+            callback(resp);
+            return;
+        }
+
+        // Convert Book object to JSON
+        Json::Value response;
+
+        response["id"] = book.id;
+        response["title"] = book.title;
+        response["author"] = book.author;
+        response["category"] = book.category;
+        response["semester"] = book.semester;
+        response["total"] = book.total;
+        response["borrowed"] = book.borrowed;
+        response["available"] = book.available;
+        response["status"] = book.status;
+
+        auto resp = drogon::HttpResponse::newHttpJsonResponse(response);
+
+        resp->addHeader("Access-Control-Allow-Origin",
+                        "http://127.0.0.1:5500");
+
+        callback(resp);
+    },
+
+    {drogon::Get}
+);
+
+
+    drogon::app().registerHandler(
+    "/api/members",
+
+    [&db](const drogon::HttpRequestPtr& req,
+          std::function<void(const drogon::HttpResponsePtr&)>&& callback) {
+
+        // Get books from SQLite
+        vector<Member> members = db.getAllMembers();
+
+        // Convert books into JSON array
+        Json::Value membersJson(Json::arrayValue);
+
+        for (const Member& member : members) {
+            Json::Value item;
+
+            item["id"] = member.id;
+            item["name"] = member.name;
+            item["department"] = member.dept;
+            item["semester"] = member.sem;
+            item["borrowed"] = member.booksKept;
+            item["due"] = member.due;
+            item["status"] = member.status;
+
+            membersJson.append(item);
+        }
+
+        // Create final response
+        Json::Value response;
+        response["members"] = membersJson;
+
+        auto resp = drogon::HttpResponse::newHttpJsonResponse(response);
+
+        resp->addHeader(
+    "Access-Control-Allow-Origin",
+    "http://localhost:5500"
+);
+
+        callback(resp);
+    },
+
+    {drogon::Get}
+);
+
+
+    //get member by id
+    drogon::app().registerHandler(
+        "api/members/{1}",
+        [&db](const drogon::HttpRequestPtr& req,
+            function<void(const drogon::HttpResponsePtr&)>&& callback, const string& idStr){
+            int id;
+
+            try{
+                id = stoi(idStr);
+            }
+            catch(...){
+                Json::Value error;
+                error["error"]="Invalid member ID";
+
+                auto resp = drogon::HttpResponse::newHttpJsonResponse(error);
+                resp ->setStatusCode(drogon::k400BadRequest);
+                resp->addHeader("Access-Control-Allow-Origin",
+                            "http://127.0.0.1:5500");
+
+            callback(resp);
+            return;
+            }
+
+            Member member;
+
+            if(!db.getMemberById(id, member)){
+                Json::Value error;
+                error["error"]="Member not found";
+
+                auto resp = drogon::HttpResponse::newHttpJsonResponse(error);
+                resp ->setStatusCode(drogon::k404NotFound);
+                resp->addHeader("Access-Control-Allow-Origin",
+                            "http://127.0.0.1:5500");
+
+            callback(resp);
+            return;
+            }
+
+            Json::Value item;
+
+            item["name"] = member.name;
+            item["department"] = member.dept;
+            item["semester"] = member.sem;
+            // item["borrowed"] = member.bookskept;
+            item["due"] = member.due;
+            item["status"] = member.status;
+
+            auto resp = drogon::HttpResponse::newHttpJsonResponse(item);
+            resp->addHeader("Access-Control-Allow-Origin",
+                            "http://127.0.0.1:5500");
+
+            callback(resp);
+        },
+
+        {drogon::Get}
+    );
+
+    // Start HTTP server
+    drogon::app()
+        .addListener("127.0.0.1", 8080)
+        .run();
 
     return 0;
-
 }

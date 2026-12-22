@@ -1,3 +1,1 @@
       Id|                          Name|                        Author|  Catagory|  Sem| total|  Borrowed| Available|    Status
-     101|                           oop|                         hasan|          |  3rd|     0|         0|         0|       new
-     102|                            ds|                         nahid|          |  3rd|     0|         0|         0|       new

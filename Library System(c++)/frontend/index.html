@@ -1,0 +1,279 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library Management System</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f4f6;
+            color: #1f2937;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        header {
+            background: #1e293b;
+            color: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        header h1 {
+            margin-bottom: 8px;
+        }
+
+        .panel {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .status {
+            margin-top: 12px;
+            font-weight: bold;
+        }
+
+        .online {
+            color: #16a34a;
+        }
+
+        .offline {
+            color: #dc2626;
+        }
+
+        button {
+            border: none;
+            background: #2563eb;
+            color: white;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 12px;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            min-width: 750px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        th {
+            background: #f8fafc;
+        }
+
+        .message {
+            margin-top: 15px;
+            color: #64748b;
+        }
+
+        .error {
+            color: #dc2626;
+        }
+
+        .count {
+            margin-top: 8px;
+            color: #64748b;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <header>
+            <h1>Library Management System</h1>
+            <p>Frontend connected to C++ Drogon API</p>
+        </header>
+
+        <!-- Backend status -->
+        <section class="panel">
+            <h2>Backend Connection</h2>
+
+            <p id="backendStatus" class="status">
+                Checking connection...
+            </p>
+
+            <button onclick="checkBackend()">
+                Check Connection
+            </button>
+        </section>
+
+        <!-- Books -->
+        <section class="panel">
+            <h2>Books</h2>
+
+            <button onclick="loadBooks()">
+                Refresh Books
+            </button>
+
+            <p id="bookCount" class="count">
+                No books loaded yet.
+            </p>
+
+            <p id="bookMessage" class="message">
+                Waiting for API response...
+            </p>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Title</th>
+                            <th>Author</th>
+                            <th>Category</th>
+                            <th>Semester</th>
+                            <th>Total</th>
+                            <th>Borrowed</th>
+                            <th>Available</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="booksTable">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        const API_URL = "http://127.0.0.1:8080";
+
+        // Check whether the backend is running
+        async function checkBackend() {
+            const status = document.getElementById("backendStatus");
+
+            status.textContent = "Checking...";
+            status.className = "status";
+
+            try {
+                const response = await fetch(`${API_URL}/api/health`);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                status.textContent =
+                    `Connected: ${data.message}`;
+
+                status.className = "status online";
+
+            } catch (error) {
+                status.textContent =
+                    "Backend connection failed: " + error.message;
+
+                status.className = "status offline";
+            }
+        }
+
+
+        // Retrieve books from the backend
+        async function loadBooks() {
+            const table = document.getElementById("booksTable");
+            const message = document.getElementById("bookMessage");
+            const count = document.getElementById("bookCount");
+
+            table.innerHTML = "";
+            message.textContent = "Loading books...";
+            message.className = "message";
+
+            try {
+                const response = await fetch(`${API_URL}/api/books`);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                const books = data.books;
+
+                if (!Array.isArray(books)) {
+                    throw new Error("Invalid API response: books array missing.");
+                }
+
+                count.textContent = `Total books: ${books.length}`;
+
+                if (books.length === 0) {
+                    message.textContent = "No books found in the database.";
+                    return;
+                }
+
+                books.forEach(book => {
+                    const row = document.createElement("tr");
+
+                    const values = [
+                        book.id,
+                        book.title,
+                        book.author,
+                        book.category,
+                        book.semester,
+                        book.total,
+                        book.borrowed,
+                        book.available,
+                        book.status
+                    ];
+
+                    values.forEach(value => {
+                        const cell = document.createElement("td");
+                        cell.textContent = value ?? "";
+                        row.appendChild(cell);
+                    });
+
+                    table.appendChild(row);
+                });
+
+                message.textContent = "Books loaded successfully.";
+
+            } catch (error) {
+                message.textContent =
+                    "Failed to load books: " + error.message;
+
+                message.className = "message error";
+                count.textContent = "Could not retrieve book count.";
+            }
+        }
+
+
+        // Run when the page loads
+        checkBackend();
+        loadBooks();
+    </script>
+</body>
+</html>

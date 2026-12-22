@@ -1,3 +1,1 @@
       Id|                Name| Dept|  Sem|  Borrowed|  Due|    Status
-   24116|               fahim|     |  3rd|         0|    0|     clear
-   24120|                asem|     |  3rd|         0|    0|     clear

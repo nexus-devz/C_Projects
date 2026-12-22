@@ -1,0 +1,10 @@
+^H:\CODE WITH REPOSITORY\NEXUS-DEVZ\C_PROJECTS\LIBRARY SYSTEM(C++)\BACKEND\CMAKELISTS.TXT
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" "-SH:/Code with repository/nexus-devz/C_Projects/Library System(c++)/backend" "-BH:/Code with repository/nexus-devz/C_Projects/Library System(c++)/backend/build" --check-stamp-file "H:/Code with repository/nexus-devz/C_Projects/Library System(c++)/backend/build/CMakeFiles/generate.stamp"
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
