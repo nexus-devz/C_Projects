@@ -1,615 +1,85 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Library Management System</title>
-  <style>
-    :root {
-      --bg: #f4f6f9;
-      --surface: #ffffff;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --danger: #dc2626;
-      --success: #16a34a;
-      --warning: #d97706;
-      --text: #1e293b;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --radius: 10px;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }
-
-    header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 1rem 2rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      position: sticky;
-      top: 0;
-      z-index: 10;
-    }
-
-    header h1 { font-size: 1.25rem; font-weight: 700; }
-
-    .status-badge {
-      font-size: 0.85rem;
-      padding: 0.3rem 0.75rem;
-      border-radius: 999px;
-      background: #fee2e2;
-      color: var(--danger);
-      font-weight: 500;
-    }
-    .status-badge.online { background: #dcfce7; color: var(--success); }
-
-    nav {
-      display: flex;
-      gap: 0.5rem;
-      padding: 1rem 2rem 0;
-      max-width: 1200px;
-      margin: 0 auto;
-    }
-
-    nav button {
-      padding: 0.6rem 1.2rem;
-      border: 1px solid transparent;
-      background: transparent;
-      border-radius: var(--radius) var(--radius) 0 0;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
-    }
-    nav button.active {
-      background: var(--surface);
-      color: var(--primary);
-      border-color: var(--border);
-      border-bottom-color: var(--surface);
-      margin-bottom: -1px;
-    }
-
-    main {
-      max-width: 1200px;
-      margin: 0 auto 2rem;
-      padding: 0 2rem;
-    }
-
-    .panel {
-      display: none;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 0 var(--radius) var(--radius) var(--radius);
-      padding: 1.5rem;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-    }
-    .panel.active { display: block; }
-
-    .toolbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 1rem;
-      margin-bottom: 1rem;
-    }
-
-    input, select {
-      padding: 0.55rem 0.75rem;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      font-size: 0.95rem;
-      outline: none;
-    }
-    input:focus { border-color: var(--primary); }
-
-    .btn {
-      padding: 0.55rem 1rem;
-      border: none;
-      border-radius: 6px;
-      font-weight: 600;
-      font-size: 0.9rem;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-danger { background: var(--danger); color: #fff; }
-    .btn-secondary { background: #e2e8f0; color: var(--text); }
-    .btn-sm { padding: 0.3rem 0.6rem; font-size: 0.8rem; }
-
-    .table-wrap { overflow-x: auto; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.92rem;
-    }
-    th, td {
-      text-align: left;
-      padding: 0.75rem;
-      border-bottom: 1px solid var(--border);
-    }
-    th { background: #f8fafc; color: var(--muted); font-weight: 600; }
-    tr:hover td { background: #f8fafc; }
-
-    .pill {
-      display: inline-block;
-      padding: 0.2rem 0.55rem;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      text-transform: capitalize;
-    }
-    .pill.available, .pill.returned, .pill.Clear { background: #dcfce7; color: var(--success); }
-    .pill.unavailable, .pill.borrowed { background: #fef3c7; color: var(--warning); }
-    .pill.new { background: #dbeafe; color: var(--primary); }
-
-    .toast {
-      position: fixed;
-      bottom: 1.5rem;
-      right: 1.5rem;
-      padding: 0.8rem 1.2rem;
-      border-radius: 8px;
-      color: #fff;
-      font-weight: 500;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-      display: none;
-      z-index: 50;
-    }
-    .toast.show { display: block; }
-    .toast.ok { background: var(--success); }
-    .toast.err { background: var(--danger); }
-
-    /* Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.45);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 40;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      background: var(--surface);
-      padding: 1.5rem;
-      border-radius: var(--radius);
-      width: 100%;
-      max-width: 440px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-    }
-    .modal h2 { font-size: 1.15rem; margin-bottom: 1rem; }
-    .form-group { margin-bottom: 0.85rem; display: flex; flex-direction: column; gap: 0.3rem; }
-    .form-group label { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.2rem; }
-  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8fafc">
+  <meta name="description" content="Library Desk management workspace for books, members, and loans.">
+  <title>Library Desk — Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-
-  <header>
-    <h1>📚 Library Management System</h1>
-    <span id="apiStatus" class="status-badge">Checking API...</span>
-  </header>
-
-  <nav>
-    <button class="active" data-tab="books">Books</button>
-    <button data-tab="members">Members</button>
-    <button data-tab="loans">Loans</button>
-  </nav>
-
-  <main>
-    <!-- BOOKS PANEL -->
-    <section id="books" class="panel active">
-      <div class="toolbar">
-        <input type="text" id="bookSearch" placeholder="Search title, author, category..." />
-        <button class="btn btn-primary" onclick="openBookModal()">+ Add Book</button>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#dashboard" aria-label="Library Desk home" data-go="dashboard">
+        <span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+        <span class="brand-copy"><strong>Library Desk</strong><small>Management system</small></span>
+      </a>
+      
+      <nav class="nav" aria-label="Main navigation">
+        <button class="nav-link active" data-page="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>Dashboard</button>
+        <button class="nav-link" data-page="books"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M8 6h8M8 10h8"/></svg>Books</button>
+        <button class="nav-link" data-page="members"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Members</button>
+        <button class="nav-link" data-page="loans"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h14l-3-3M21 7l-3 3M17 17H3l3 3M3 17l3-3"/><path d="M7 7v3M17 14v3"/></svg>Loans</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="api-indicator"><span id="apiDot" class="dot"></span><div><b id="apiStatus">API not checked</b><small>127.0.0.1:8080</small></div></div>
+        <button class="nav-link connection-link" id="checkApiBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 17 5l3 2M4 17l3 2a7 7 0 0 0 11.4-4"/></svg>Check connection</button>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th><th>Title</th><th>Author</th><th>Category</th>
-              <th>Semester</th><th>Total</th><th>Avail.</th><th>Status</th><th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="booksBody"></tbody>
-        </table>
-      </div>
-    </section>
+    </aside>
 
-    <!-- MEMBERS PANEL -->
-    <section id="members" class="panel">
-      <div class="toolbar">
-        <input type="text" id="memberSearch" placeholder="Search name, department..." />
-        <button class="btn btn-primary" onclick="openMemberModal()">+ Add Member</button>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th><th>Name</th><th>Department</th><th>Semester</th>
-              <th>Borrowed</th><th>Due</th><th>Status</th>
-            </tr>
-          </thead>
-          <tbody id="membersBody"></tbody>
-        </table>
-      </div>
-    </section>
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" aria-label="Toggle menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <div class="page-heading"><h1 id="pageTitle">Dashboard</h1></div>
+        <div class="top-actions"><span class="today" id="todayLabel"></span><button class="btn btn-primary" id="refreshBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 17 5l3 2M4 17l3 2a7 7 0 0 0 11.4-4"/></svg><span>Refresh data</span></button></div>
+      </header>
 
-    <!-- LOANS PANEL -->
-    <section id="loans" class="panel">
-      <div class="toolbar">
-        <input type="number" id="loanUserFilter" placeholder="Filter by User ID..." />
-        <button class="btn btn-secondary" onclick="loadLoans()">Refresh</button>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Member ID</th><th>Book ID</th><th>Borrow Date</th><th>Due Date</th><th>Status</th>
-            </tr>
-          </thead>
-          <tbody id="loansBody"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
+      <section class="page active" id="page-dashboard">
+        <div class="welcome-row"><div><h2>Overview</h2><p class="muted">A clear view of your library activity and records.</p></div><div class="hero-actions"><button class="btn btn-primary" data-go="loans">Manage loans</button><button class="btn" data-go="books">Browse books</button></div></div>
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-top"><span>Total books</span><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg></span></div><strong id="statBooks">—</strong><small>Book records</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Available copies</span><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/><circle cx="12" cy="12" r="9"/></svg></span></div><strong id="statAvailable">—</strong><small>Ready to borrow</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Members</span><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87"/></svg></span></div><strong id="statMembers">—</strong><small>Registered members</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Active loans</span><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h14l-3-3M21 7l-3 3M17 17H3l3 3M3 17l3-3"/></svg></span></div><strong id="statLoans">—</strong><small id="statOverdue">Currently borrowed</small></article>
+        </div>
+        <div class="content-grid">
+          <article class="panel recent-panel"><div class="panel-heading"><div><h3>Recent loans</h3><p class="muted">The latest books lent out.</p></div><button class="text-btn" data-go="loans">View all</button></div><div class="table-wrap"><table><thead><tr><th>Loan ID</th><th>Member</th><th>Book</th><th>Due date</th><th>Status</th></tr></thead><tbody id="recentLoansBody"><tr><td colspan="5" class="empty">Load data to see recent loans.</td></tr></tbody></table></div></article>
+          <article class="panel quick-panel"><div class="panel-heading"><div><h3>Quick actions</h3><p class="muted">Shortcuts to common tasks.</p></div></div>
+            <button class="quick-action" data-go="books"><span class="quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span><b>Add a book</b><small>Create a new book record</small></span><svg class="arrow-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+            <button class="quick-action" data-go="members"><span class="quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span><b>Add a member</b><small>Register a library member</small></span><svg class="arrow-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+            <button class="quick-action" data-go="loans"><span class="quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h14l-3-3M21 7l-3 3M17 17H3l3 3M3 17l3-3"/></svg></span><span><b>Manage loans</b><small>Borrow, return, or find a loan</small></span><svg class="arrow-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+          </article>
+        </div>
+      </section>
 
-  <!-- BOOK MODAL -->
-  <div id="bookModal" class="modal-backdrop">
-    <div class="modal">
-      <h2 id="bookModalTitle">Add Book</h2>
-      <form id="bookForm">
-        <input type="hidden" id="bookId" />
-        <div class="form-group">
-          <label>Title</label>
-          <input type="text" id="bookTitle" required />
+      <section class="page" id="page-books">
+        <div class="section-toolbar"><div><h2>Books</h2><p class="muted">Create and maintain your book catalogue.</p></div><button class="btn btn-primary" id="addBookBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add book</button></div>
+        <article class="panel"><div class="table-tools"><input class="search" id="bookSearch" placeholder="Search title, author, category or ID…" aria-label="Search books"><button class="btn btn-secondary" id="loadBooksBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 17 5l3 2M4 17l3 2a7 7 0 0 0 11.4-4"/></svg>Reload</button></div><div class="table-wrap"><table><thead><tr><th>ID</th><th>Book</th><th>Category</th><th>Semester</th><th>Total</th><th>Borrowed</th><th>Available</th><th>Status</th><th>Actions</th></tr></thead><tbody id="booksBody"><tr><td colspan="9" class="empty">No books loaded yet.</td></tr></tbody></table></div></article>
+      </section>
+
+      <section class="page" id="page-members">
+        <div class="section-toolbar"><div><h2>Members</h2><p class="muted">Manage registered members and their borrowing status.</p></div><button class="btn btn-primary" id="addMemberBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add member</button></div>
+        <article class="panel"><div class="table-tools"><input class="search" id="memberSearch" placeholder="Search name, member ID, department…" aria-label="Search members"><button class="btn btn-secondary" id="loadMembersBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 17 5l3 2M4 17l3 2a7 7 0 0 0 11.4-4"/></svg>Reload</button></div><div class="table-wrap"><table><thead><tr><th>Member ID</th><th>Name</th><th>Department</th><th>Semester</th><th>Borrowed</th><th>Due</th><th>Status</th><th>Actions</th></tr></thead><tbody id="membersBody"><tr><td colspan="8" class="empty">No members loaded yet.</td></tr></tbody></table></div></article>
+      </section>
+
+      <section class="page" id="page-loans">
+        <div class="section-toolbar"><div><h2>Loans</h2><p class="muted">Borrow books, process returns, and inspect loan records.</p></div><button class="btn btn-primary" id="openBorrowBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Borrow a book</button></div>
+        <div class="loan-tools-grid">
+          <article class="panel tool-card"><div class="panel-heading"><div><h3>Find loan by ID</h3><p class="muted">Retrieve a single record using its database loan ID.</p></div><span class="tool-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></span></div><form id="loanLookupForm" class="inline-form"><label class="field grow"><span>Loan ID</span><input id="loanLookupId" type="number" min="1" required placeholder="Enter loan ID"></label><button class="btn btn-primary" type="submit">Find loan</button></form><div id="loanLookupResult" class="lookup-result"><span class="muted">Enter a loan ID to see its details here.</span></div></article>
+          <article class="panel tool-card"><div class="panel-heading"><div><h3>Loans by member</h3><p class="muted">Show every loan associated with a member ID.</p></div><span class="tool-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87"/></svg></span></div><form id="memberLoansForm" class="inline-form"><label class="field grow"><span>Member ID</span><input id="memberLoansId" type="number" min="1" required placeholder="Enter member ID"></label><button class="btn btn-secondary" type="submit">Find loans</button></form><div id="memberLoansHint" class="lookup-result muted">Enter a member ID to list their loans below.</div></article>
         </div>
-        <div class="form-group">
-          <label>Author</label>
-          <input type="text" id="bookAuthor" required />
-        </div>
-        <div class="form-group">
-          <label>Category</label>
-          <input type="text" id="bookCategory" required />
-        </div>
-        <div class="form-group">
-          <label>Semester</label>
-          <input type="text" id="bookSemester" required />
-        </div>
-        <div class="form-group">
-          <label>Total Copies</label>
-          <input type="number" id="bookTotal" min="1" required />
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn btn-secondary" onclick="closeModal('bookModal')">Cancel</button>
-          <button type="submit" class="btn btn-primary">Save</button>
-        </div>
-      </form>
-    </div>
+        <article class="panel loan-list-panel"><div class="table-tools"><div><h3>All loans</h3><p class="muted">A loan ID is required to return a specific record.</p></div><select id="loanFilter" aria-label="Filter loans by status"><option value="">All statuses</option><option value="active">Active</option><option value="overdue">Overdue</option><option value="returned">Returned</option></select><button class="btn btn-secondary" id="loadLoansBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 17 5l3 2M4 17l3 2a7 7 0 0 0 11.4-4"/></svg>Reload</button></div><div class="table-wrap"><table><thead><tr><th>Loan ID</th><th>Member</th><th>Book</th><th>Borrow date</th><th>Due date</th><th>Return date</th><th>Status</th><th>Action</th></tr></thead><tbody id="loansBody"><tr><td colspan="8" class="empty">No loans loaded yet.</td></tr></tbody></table></div></article>
+      </section>
+      <footer class="footer"><span>Library Desk</span><span>Frontend workspace · HTML, CSS &amp; JavaScript</span></footer>
+    </main>
   </div>
 
-  <!-- MEMBER MODAL -->
-  <div id="memberModal" class="modal-backdrop">
-    <div class="modal">
-      <h2>Add Member</h2>
-      <form id="memberForm">
-        <div class="form-group">
-          <label>Member ID Card Number</label>
-          <input type="number" id="memberId" min="1" required />
-        </div>
-        <div class="form-group">
-          <label>Name</label>
-          <input type="text" id="memberName" required />
-        </div>
-        <div class="form-group">
-          <label>Department</label>
-          <input type="text" id="memberDept" required />
-        </div>
-        <div class="form-group">
-          <label>Semester</label>
-          <input type="text" id="memberSem" required />
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn btn-secondary" onclick="closeModal('memberModal')">Cancel</button>
-          <button type="submit" class="btn btn-primary">Add Member</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- BORROW MODAL -->
-  <div id="borrowModal" class="modal-backdrop">
-    <div class="modal">
-      <h2>Borrow Book</h2>
-      <form id="borrowForm">
-        <input type="hidden" id="borrowBookId" />
-        <p id="borrowBookLabel" style="margin-bottom: 1rem; color: var(--muted);"></p>
-        <div class="form-group">
-          <label>Member (User) ID</label>
-          <input type="number" id="borrowUserId" min="1" required />
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn btn-secondary" onclick="closeModal('borrowModal')">Cancel</button>
-          <button type="submit" class="btn btn-primary">Confirm Borrow</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <div id="toast" class="toast"></div>
-
-  <script>
-    const API_BASE = "http://127.0.0.1:8080/api";
-    let allBooks = [];
-    let allMembers = [];
-
-    function showToast(msg, type = "ok") {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.className = `toast show ${type}`;
-      setTimeout(() => el.classList.remove("show"), 3000);
-    }
-
-    function openModal(id) { document.getElementById(id).classList.add("open"); }
-    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
-
-    // Tabs
-    document.querySelectorAll("nav button").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById(btn.dataset.tab).classList.add("active");
-      });
-    });
-
-    // Health check
-    async function checkHealth() {
-      const badge = document.getElementById("apiStatus");
-      try {
-        const res = await fetch(`${API_BASE}/health`);
-        if (res.ok) {
-          badge.textContent = "API Online";
-          badge.classList.add("online");
-        } else throw new Error();
-      } catch {
-        badge.textContent = "API Offline";
-        badge.classList.remove("online");
-      }
-    }
-
-    // --- BOOKS ---
-    async function loadBooks() {
-      try {
-        const res = await fetch(`${API_BASE}/books`);
-        const data = await res.json();
-        allBooks = data.books || [];
-        renderBooks(allBooks);
-      } catch {
-        showToast("Failed to load books", "err");
-      }
-    }
-
-    function renderBooks(books) {
-      const tbody = document.getElementById("booksBody");
-      tbody.innerHTML = books.map(b => `
-        <tr>
-          <td>${b.id}</td>
-          <td><strong>${b.title}</strong></td>
-          <td>${b.author}</td>
-          <td>${b.category}</td>
-          <td>${b.semester}</td>
-          <td>${b.total}</td>
-          <td>${b.available}</td>
-          <td><span class="pill ${b.status}">${b.status}</span></td>
-          <td>
-            <button class="btn btn-primary btn-sm" ${b.available < 1 ? "disabled" : ""}
-              onclick="openBorrowModal(${b.id}, '${b.title.replace(/'/g, "\\'")}')">Borrow</button>
-            <button class="btn btn-secondary btn-sm" onclick="editBook(${b.id})">Edit</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteBook(${b.id})">Delete</button>
-          </td>
-        </tr>
-      `).join("") || `<tr><td colspan="9" style="text-align:center;color:var(--muted)">No books found</td></tr>`;
-    }
-
-    document.getElementById("bookSearch").addEventListener("input", e => {
-      const q = e.target.value.toLowerCase();
-      renderBooks(allBooks.filter(b =>
-        b.title.toLowerCase().includes(q) ||
-        b.author.toLowerCase().includes(q) ||
-        b.category.toLowerCase().includes(q)
-      ));
-    });
-
-    function openBookModal() {
-      document.getElementById("bookModalTitle").textContent = "Add Book";
-      document.getElementById("bookForm").reset();
-      document.getElementById("bookId").value = "";
-      openModal("bookModal");
-    }
-
-    function editBook(id) {
-      const b = allBooks.find(x => x.id === id);
-      if (!b) return;
-      document.getElementById("bookModalTitle").textContent = "Edit Book";
-      document.getElementById("bookId").value = b.id;
-      document.getElementById("bookTitle").value = b.title;
-      document.getElementById("bookAuthor").value = b.author;
-      document.getElementById("bookCategory").value = b.category;
-      document.getElementById("bookSemester").value = b.semester;
-      document.getElementById("bookTotal").value = b.total;
-      openModal("bookModal");
-    }
-
-    document.getElementById("bookForm").addEventListener("submit", async e => {
-      e.preventDefault();
-      const id = document.getElementById("bookId").value;
-      const payload = {
-        title: document.getElementById("bookTitle").value.trim(),
-        author: document.getElementById("bookAuthor").value.trim(),
-        category: document.getElementById("bookCategory").value.trim(),
-        semester: document.getElementById("bookSemester").value.trim(),
-        total: parseInt(document.getElementById("bookTotal").value, 10)
-      };
-      const url = id ? `${API_BASE}/books/${id}` : `${API_BASE}/books`;
-      const method = id ? "PUT" : "POST";
-
-      try {
-        const res = await fetch(url, {
-          method,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        if (!res.ok) throw new Error();
-        showToast(id ? "Book updated" : "Book added");
-        closeModal("bookModal");
-        loadBooks();
-      } catch {
-        showToast("Failed to save book", "err");
-      }
-    });
-
-    async function deleteBook(id) {
-      if (!confirm(`Delete book #${id}?`)) return;
-      try {
-        const res = await fetch(`${API_BASE}/books/${id}`, { method: "DELETE" });
-        if (!res.ok) throw new Error();
-        showToast("Book deleted");
-        loadBooks();
-      } catch {
-        showToast("Failed to delete book", "err");
-      }
-    }
-
-    // --- BORROW ---
-    function openBorrowModal(bookId, title) {
-      document.getElementById("borrowBookId").value = bookId;
-      document.getElementById("borrowBookLabel").textContent = `Book #${bookId}: ${title}`;
-      document.getElementById("borrowUserId").value = "";
-      openModal("borrowModal");
-    }
-
-    document.getElementById("borrowForm").addEventListener("submit", async e => {
-      e.preventDefault();
-      const bookId = document.getElementById("borrowBookId").value;
-      const userId = parseInt(document.getElementById("borrowUserId").value, 10);
-      try {
-        const res = await fetch(`${API_BASE}/books/${bookId}/borrow`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userId })
-        });
-        if (!res.ok) throw new Error();
-        showToast("Book borrowed successfully");
-        closeModal("borrowModal");
-        loadBooks();
-        loadLoans();
-      } catch {
-        showToast("Could not borrow book", "err");
-      }
-    });
-
-    // --- MEMBERS ---
-    async function loadMembers() {
-      try {
-        const res = await fetch(`${API_BASE}/members`);
-        const data = await res.json();
-        allMembers = data.members || [];
-        renderMembers(allMembers);
-      } catch {
-        showToast("Failed to load members", "err");
-      }
-    }
-
-    function renderMembers(members) {
-      const tbody = document.getElementById("membersBody");
-      tbody.innerHTML = members.map(m => `
-        <tr>
-          <td>${m.id}</td>
-          <td><strong>${m.name}</strong></td>
-          <td>${m.department}</td>
-          <td>${m.semester}</td>
-          <td>${m.borrowed}</td>
-          <td>${m.due}</td>
-          <td><span class="pill ${m.status}">${m.status}</span></td>
-        </tr>
-      `).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted)">No members found</td></tr>`;
-    }
-
-    document.getElementById("memberSearch").addEventListener("input", e => {
-      const q = e.target.value.toLowerCase();
-      renderMembers(allMembers.filter(m =>
-        m.name.toLowerCase().includes(q) ||
-        m.department.toLowerCase().includes(q)
-      ));
-    });
-
-    function openMemberModal() {
-      document.getElementById("memberForm").reset();
-      openModal("memberModal");
-    }
-
-    document.getElementById("memberForm").addEventListener("submit", async e => {
-      e.preventDefault();
-      const payload = {
-        id: parseInt(document.getElementById("memberId").value, 10),
-        name: document.getElementById("memberName").value.trim(),
-        department: document.getElementById("memberDept").value.trim(),
-        semester: document.getElementById("memberSem").value.trim()
-      };
-      try {
-        const res = await fetch(`${API_BASE}/members`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        if (!res.ok) throw new Error();
-        showToast("Member added");
-        closeModal("memberModal");
-        loadMembers();
-      } catch {
-        showToast("Failed to add member", "err");
-      }
-    });
-
-    // --- LOANS ---
-    async function loadLoans() {
-      const userId = document.getElementById("loanUserFilter").value.trim();
-      const url = userId ? `${API_BASE}/loans/users/${userId}` : `${API_BASE}/loans`;
-      try {
-        const res = await fetch(url);
-        const data = await res.json();
-        const loans = data.loans || [];
-        document.getElementById("loansBody").innerHTML = loans.map(l => `
-          <tr>
-            <td>${l["member id"]}</td>
-            <td>${l["book id"]}</td>
-            <td>${l["borrow date"]}</td>
-            <td>${l["due date"]}</td>
-            <td><span class="pill ${l.status}">${l.status}</span></td>
-          </tr>
-        `).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted)">No loans found</td></tr>`;
-      } catch {
-        showToast("Failed to load loans", "err");
-      }
-    }
-
-    document.getElementById("loanUserFilter").addEventListener("input", loadLoans);
-
-    // Init
-    checkHealth();
-    loadBooks();
-    loadMembers();
-    loadLoans();
-  </script>
+  <div class="modal-backdrop" id="modalBackdrop" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-heading"><div><h2 id="modalTitle">Add book</h2></div><button class="icon-btn" id="closeModal" aria-label="Close dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button></div><form id="recordForm"><div id="modalFields" class="form-grid"></div><div class="modal-actions"><button type="button" class="btn btn-secondary" id="cancelModal">Cancel</button><button type="submit" class="btn btn-primary" id="saveRecordBtn">Save record</button></div></form></section></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
 </body>
 </html>

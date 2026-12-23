@@ -238,10 +238,11 @@ int main()
             }
 
             Json::Value item;
+            item["id"] = member.id;
             item["name"] = member.name;
             item["department"] = member.dept;
             item["semester"] = member.sem;
-            // item["borrowed"] = member.bookskept;
+            item["borrowed"] = member.booksKept;
             item["due"] = member.due;
             item["status"] = member.status;
 
@@ -326,10 +327,11 @@ int main()
             for (const Loan &loan : loans)
             {
                 Json::Value item;
+                item["id"] = loan.id;
                 item["member id"] = loan.userId;
                 item["book id"] = loan.bookId;
                 item["borrow date"] = loan.borrowDate;
-                // item["borrowed"] = loan.bookskept;
+                item["return date"] = loan.returnDate;
                 item["due date"] = loan.dueDate;
                 item["status"] = loan.status;
 
@@ -675,6 +677,7 @@ int main()
     {drogon::Put}
 );
 
+    //update member
     drogon::app().registerHandler(
     "/api/members/{1}",
     [&db](const drogon::HttpRequestPtr& req,
@@ -818,6 +821,112 @@ drogon::app().registerHandler(
     },
     {drogon::Delete}
 );
+
+
+//delete member
+    drogon::app().registerHandler(
+    "/api/members/{1}",
+    [&db](const drogon::HttpRequestPtr& req,
+          std::function<void(const drogon::HttpResponsePtr&)>&& callback,
+          const std::string& idStr) {
+
+        Json::Value response;
+        int id;
+
+        try {
+            id = std::stoi(idStr);
+
+            if (id <= 0) {
+                throw std::invalid_argument("Invalid ID");
+            }
+        }
+        catch (...) {
+            response["status"] = "error";
+            response["message"] = "Invalid member ID";
+
+            auto resp = drogon::HttpResponse::newHttpJsonResponse(response);
+            resp->setStatusCode(drogon::k400BadRequest);
+            callback(resp);
+            return;
+        }
+
+        if (!db.deleteMember(id)) {
+            response["status"] = "error";
+            response["message"] = "Member not found or deletion failed";
+
+            auto resp = drogon::HttpResponse::newHttpJsonResponse(response);
+            resp->setStatusCode(drogon::k404NotFound);
+            callback(resp);
+            return;
+        }
+
+        response["status"] = "success";
+        response["message"] = "Member deleted successfully";
+
+        auto resp = drogon::HttpResponse::newHttpJsonResponse(response);
+        resp->setStatusCode(drogon::k200OK);
+
+        
+
+        callback(resp);
+    },
+    {drogon::Delete}
+);
+
+//return book
+drogon::app().registerHandler(
+    "/api/loans/{1}/return",
+    [&db](const drogon::HttpRequestPtr& req,
+          std::function<void(const drogon::HttpResponsePtr&)>&& callback,
+          const std::string& idStr) {
+
+        Json::Value response;
+        int id;
+
+        try {
+            size_t pos;
+            id = std::stoi(idStr, &pos);
+
+            if (pos != idStr.size() || id <= 0) {
+                throw std::invalid_argument("Invalid ID");
+            }
+        }
+        catch (...) {
+            response["status"] = "error";
+            response["message"] = "Invalid loan ID";
+
+            auto resp = drogon::HttpResponse::newHttpJsonResponse(response);
+            resp->setStatusCode(drogon::k400BadRequest);
+            callback(resp);
+            return;
+        }
+
+        if (!db.returnBook(id)) {
+            response["status"] = "error";
+            response["message"] = "Return failed";
+
+            auto resp = drogon::HttpResponse::newHttpJsonResponse(response);
+            resp->setStatusCode(drogon::k400BadRequest);
+            callback(resp);
+            return;
+        }
+
+        response["status"] = "success";
+        response["message"] = "Book returned successfully";
+
+        auto resp = drogon::HttpResponse::newHttpJsonResponse(response);
+        resp->setStatusCode(drogon::k200OK);
+
+        
+
+        callback(resp);
+    },
+    {drogon::Post}
+);
+
+
+
+    
 
 
 

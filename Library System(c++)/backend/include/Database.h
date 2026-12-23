@@ -40,7 +40,7 @@ class Database {
     // Loan operations
     bool borrowBook(int userId, int bookId);
 
-    bool returnBook(int loanId, const std::string& returnDate);
+    bool returnBook(int loanId);
 
     std::vector<Loan> getAllLoans();
     bool getLoanById(int id, Loan& loan);

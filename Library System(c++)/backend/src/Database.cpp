@@ -774,7 +774,7 @@ bool Database::borrowBook(
 }
 
 
-bool Database::returnBook(int loanId, const string &returnDate){
+bool Database::returnBook(int loanId){
     lock_guard<std::mutex> lock(dbMutex);
 
      if (db == nullptr) {
@@ -800,7 +800,7 @@ bool Database::returnBook(int loanId, const string &returnDate){
 
     // 2. Find the book associated with this loan
     const char* selectSQL =
-        "SELECT book_id FROM Loans "
+        "SELECT book_id, user_id FROM Loans "
         "WHERE id = ? AND status = 'borrowed';";
 
     sqlite3_stmt* stmt = nullptr;
@@ -828,13 +828,13 @@ bool Database::returnBook(int loanId, const string &returnDate){
     }
 
     int bookId = sqlite3_column_int(stmt, 0);
-
+    int userId = sqlite3_column_int(stmt, 1);
     sqlite3_finalize(stmt);
 
     // 3. Update loan record
     const char* updateLoanSQL = R"(
         UPDATE Loans
-        SET return_date = ?,
+        SET return_date = date('now'),
             status = 'returned'
         WHERE id = ? AND status = 'borrowed';
     )";
@@ -849,11 +849,8 @@ bool Database::returnBook(int loanId, const string &returnDate){
         return false;
     }
 
-    sqlite3_bind_text(
-        stmt, 1, returnDate.c_str(), -1, SQLITE_TRANSIENT
-    );
-
-    sqlite3_bind_int(stmt, 2, loanId);
+    
+    sqlite3_bind_int(stmt, 1, loanId);
 
     result = sqlite3_step(stmt);
 
@@ -895,6 +892,40 @@ bool Database::returnBook(int loanId, const string &returnDate){
 
     if (result != SQLITE_DONE || sqlite3_changes(db) != 1) {
         std::cerr << "Book availability update failed!\n";
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+
+
+    const char* updateUserSQL = R"(
+        UPDATE Members
+        SET borrowed = borrowed - 1,
+            status = CASE
+                WHEN  due > 0 THEN 'due pending'
+                WHEN borrowed > 1 THEN 'borrowing'
+                ELSE 'clear'
+            END
+        WHERE memId = ? AND borrowed > 0;
+    )";
+
+    result = sqlite3_prepare_v2(
+        db, updateUserSQL, -1, &stmt, nullptr
+    );
+
+    if (result != SQLITE_OK) {
+        std::cerr << sqlite3_errmsg(db) << '\n';
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+
+    sqlite3_bind_int(stmt, 1, userId);
+
+    result = sqlite3_step(stmt);
+
+    sqlite3_finalize(stmt);
+
+    if (result != SQLITE_DONE || sqlite3_changes(db) != 1) {
+        std::cerr << "Member availability update failed!\n";
         sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
         return false;
     }
