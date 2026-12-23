@@ -8,6 +8,15 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Find dependencies
 find_package(Drogon CONFIG REQUIRED)
+# if(NOT Drogon_FOUND)
+#     include(FetchContent)
+#     FetchContent_Declare(
+#         Drogon
+#         GIT_REPOSITORY https://github.com/drogonframework/drogon.git
+#         GIT_TAG v1.9.11
+#     )
+#     FetchContent_MakeAvailable(Drogon)
+# endif()
 find_package(unofficial-sqlite3 CONFIG REQUIRED)
 
 # Build the application

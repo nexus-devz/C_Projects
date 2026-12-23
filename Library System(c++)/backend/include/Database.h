@@ -34,13 +34,11 @@ class Database {
     bool addMember(Member& mem);
     vector<Member> getAllMembers();
     bool getMemberById(int id, Member& mem);
-    bool updateMember(const Member& member);
+    bool updateMember(int id, const Member& member);
     bool deleteMember(int id);
 
     // Loan operations
-    bool borrowBook(int userId, int bookId,
-                    const std::string& borrowDate,
-                    const std::string& dueDate);
+    bool borrowBook(int userId, int bookId);
 
     bool returnBook(int loanId, const std::string& returnDate);
 

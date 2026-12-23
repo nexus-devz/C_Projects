@@ -1,3 +1,5 @@
 {
-    "cmake.sourceDirectory": "H:/Code with repository/nexus-devz/C_Projects/Library System(c++)/backend"
+    "cmake.sourceDirectory": "${workspaceFolder}/backend",
+    "cmake.buildDirectory": "${workspaceFolder}/backend/build",
+    "C_Cpp.default.compilerPath": "C:/msys64/mingw64/bin/g++.exe"
 }

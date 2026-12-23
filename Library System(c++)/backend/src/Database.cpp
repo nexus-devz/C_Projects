@@ -92,7 +92,7 @@ bool Database::innitializeTables(){
     status TEXT NOT NULL DEFAULT 'borrowed'
         CHECK (status IN ('borrowed', 'returned')),
 
-    FOREIGN KEY (user_id) REFERENCES Members(id),
+    FOREIGN KEY (user_id) REFERENCES Members(memId),
     FOREIGN KEY (book_id) REFERENCES Books(id)
 );
 )";
@@ -116,6 +116,7 @@ bool Database::innitializeTables(){
 
 //CRUD Books
 bool Database::addBook(const Book &book){
+    lock_guard<mutex> lock(dbMutex);
     if(db==nullptr){
         cerr <<"Database is not connected"<<endl;
         return false;
@@ -516,7 +517,7 @@ bool Database::getMemberById(int id, Member& mem){
         return false;
     }
 
-    const char* sql = "SELECT * FROM Members WHERE id = ?;";
+    const char* sql = "SELECT * FROM Members WHERE memId = ?;";
     sqlite3_stmt* stmt = nullptr;
 
     int result = sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr);
@@ -558,7 +559,7 @@ bool Database::getMemberById(int id, Member& mem){
 
 }
 
-bool Database::updateMember(const Member& member){
+bool Database::updateMember(int id, const Member& member){
     lock_guard<mutex> lock(dbMutex);
 
     if(db==nullptr){
@@ -574,7 +575,7 @@ bool Database::updateMember(const Member& member){
             semester = ?,
             due = ?,
             status = CASE
-                WHEN ?4 > 0 THEN 'due pending'
+                WHEN ?5 > 0 THEN 'due pending'
                 WHEN borrowed > 0 THEN 'Borrowing'
                 ELSE 'Clear'
             END
@@ -594,7 +595,7 @@ bool Database::updateMember(const Member& member){
     sqlite3_bind_text(stmt, 3, member.dept.c_str(), -1, SQLITE_TRANSIENT);
     sqlite3_bind_text(stmt, 4, member.sem.c_str(), -1, SQLITE_TRANSIENT);
     sqlite3_bind_int(stmt, 5, member.due);
-    sqlite3_bind_int(stmt, 6, member.id);
+    sqlite3_bind_int(stmt, 6, id);
 
     result = sqlite3_step(stmt);
 
@@ -621,7 +622,7 @@ bool Database::deleteMember(int id) {
         return false;
     }
 
-    const char* sql = "DELETE FROM Members WHERE id = ?;";
+    const char* sql = "DELETE FROM Members WHERE memId = ?;";
 
     sqlite3_stmt* stmt = nullptr;
 
@@ -654,9 +655,7 @@ bool Database::deleteMember(int id) {
 bool Database::borrowBook(
 
     int userId,
-    int bookId,
-    const std::string& borrowDate,
-    const std::string& dueDate
+    int bookId
 ) {
     lock_guard<mutex> lock(dbMutex);
     if (db == nullptr) return false;
@@ -701,11 +700,45 @@ bool Database::borrowBook(
         return false;
     }
 
+
+    const char* updateMemSQL = R"(
+        UPDATE Members
+        SET borrowed = borrowed + 1,
+            status = CASE
+                WHEN due = 0 THEN 'Borrowing'
+                ELSE status
+            END
+        WHERE memId = ?;
+    )";
+
+     stmt = nullptr;
+
+    if (sqlite3_prepare_v2(db, updateMemSQL, -1, &stmt, nullptr)
+        != SQLITE_OK) {
+        std::cerr << sqlite3_errmsg(db) << '\n';
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+
+    sqlite3_bind_int(stmt, 1, userId);
+
+    result = sqlite3_step(stmt);
+    bool memUpdated =
+        result == SQLITE_DONE && sqlite3_changes(db) > 0;
+
+    sqlite3_finalize(stmt);
+
+    if (!memUpdated) {
+        std::cerr << "Member not found\n";
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+
     const char* insertLoanSQL = R"(
         INSERT INTO Loans (
             user_id, book_id, borrow_date, due_date
         )
-        VALUES (?, ?, ?, ?);
+        VALUES (?, ?, date('now'), date('now', '+15 days'));
     )";
 
     if (sqlite3_prepare_v2(db, insertLoanSQL, -1, &stmt, nullptr)
@@ -717,8 +750,6 @@ bool Database::borrowBook(
 
     sqlite3_bind_int(stmt, 1, userId);
     sqlite3_bind_int(stmt, 2, bookId);
-    sqlite3_bind_text(stmt, 3, borrowDate.c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_bind_text(stmt, 4, dueDate.c_str(), -1, SQLITE_TRANSIENT);
 
     result = sqlite3_step(stmt);
 
@@ -742,6 +773,154 @@ bool Database::borrowBook(
     return true;
 }
 
+
+bool Database::returnBook(int loanId, const string &returnDate){
+    lock_guard<std::mutex> lock(dbMutex);
+
+     if (db == nullptr) {
+        std::cerr << "Database is not connected!\n";
+        return false;
+    }
+    char* errorMessage = nullptr;
+
+    int result = sqlite3_exec(
+        db,
+        "BEGIN TRANSACTION;",
+        nullptr,
+        nullptr,
+        &errorMessage
+    );
+
+     if (result != SQLITE_OK) {
+        std::cerr << "Transaction failed: "
+                  << errorMessage << '\n';
+        sqlite3_free(errorMessage);
+        return false;
+    }
+
+    // 2. Find the book associated with this loan
+    const char* selectSQL =
+        "SELECT book_id FROM Loans "
+        "WHERE id = ? AND status = 'borrowed';";
+
+    sqlite3_stmt* stmt = nullptr;
+
+    result = sqlite3_prepare_v2(
+        db, selectSQL, -1, &stmt, nullptr
+    );
+
+    if (result != SQLITE_OK) {
+        std::cerr << sqlite3_errmsg(db) << '\n';
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+
+    sqlite3_bind_int(stmt, 1, loanId);
+
+    result = sqlite3_step(stmt);
+
+    if (result != SQLITE_ROW) {
+        std::cerr << "Loan not found or already returned!\n";
+
+        sqlite3_finalize(stmt);
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+
+    int bookId = sqlite3_column_int(stmt, 0);
+
+    sqlite3_finalize(stmt);
+
+    // 3. Update loan record
+    const char* updateLoanSQL = R"(
+        UPDATE Loans
+        SET return_date = ?,
+            status = 'returned'
+        WHERE id = ? AND status = 'borrowed';
+    )";
+
+    result = sqlite3_prepare_v2(
+        db, updateLoanSQL, -1, &stmt, nullptr
+    );
+
+    if (result != SQLITE_OK) {
+        std::cerr << sqlite3_errmsg(db) << '\n';
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+
+    sqlite3_bind_text(
+        stmt, 1, returnDate.c_str(), -1, SQLITE_TRANSIENT
+    );
+
+    sqlite3_bind_int(stmt, 2, loanId);
+
+    result = sqlite3_step(stmt);
+
+    sqlite3_finalize(stmt);
+
+    if (result != SQLITE_DONE || sqlite3_changes(db) != 1) {
+        std::cerr << "Loan update failed!\n";
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+
+    // 4. Update book availability
+    const char* updateBookSQL = R"(
+        UPDATE Books
+        SET borrowed = borrowed - 1,
+            available = available + 1,
+            status = CASE
+                WHEN available + 1 > 0 THEN 'available'
+                ELSE 'unavailable'
+            END
+        WHERE id = ? AND borrowed > 0;
+    )";
+
+    result = sqlite3_prepare_v2(
+        db, updateBookSQL, -1, &stmt, nullptr
+    );
+
+    if (result != SQLITE_OK) {
+        std::cerr << sqlite3_errmsg(db) << '\n';
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+
+    sqlite3_bind_int(stmt, 1, bookId);
+
+    result = sqlite3_step(stmt);
+
+    sqlite3_finalize(stmt);
+
+    if (result != SQLITE_DONE || sqlite3_changes(db) != 1) {
+        std::cerr << "Book availability update failed!\n";
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+
+    // 5. Commit transaction
+    result = sqlite3_exec(
+        db,
+        "COMMIT;",
+        nullptr,
+        nullptr,
+        &errorMessage
+    );
+
+    if (result != SQLITE_OK) {
+        std::cerr << "Commit failed: "
+                  << errorMessage << '\n';
+
+        sqlite3_free(errorMessage);
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+
+    std::cout << "Book returned successfully!\n";
+    return true;
+}
+
 vector<Loan> Database::getAllLoans() {
     lock_guard<mutex> lock(dbMutex);
 
@@ -749,7 +928,7 @@ vector<Loan> Database::getAllLoans() {
 
     if (db == nullptr) return loans;
 
-    const char*  sql = "SELECT * FROM Loans ORDERED BY DESC;";
+    const char*  sql = "SELECT * FROM Loans ORDER BY id DESC;";
 
     sqlite3_stmt* stmt = nullptr;
 
@@ -760,7 +939,7 @@ vector<Loan> Database::getAllLoans() {
 
     int result;
 
-    while(result = sqlite3_step(stmt) == SQLITE_ROW){
+    while((result = sqlite3_step(stmt)) == SQLITE_ROW){
         Loan loan;
 
         loan.id = sqlite3_column_int(stmt,0);
@@ -846,3 +1025,57 @@ std::vector<Loan> Database::getLoansByUserId(int userId) {
     return loans;
 }
 
+bool Database::getLoanById(int id, Loan &loan){
+
+    lock_guard<mutex> lock(dbMutex);
+
+    if(db==nullptr){
+        cerr <<"Database is not connected"<< endl;
+        return false;
+    }
+
+    const char* sql = "SELECT * FROM Loans WHERE id = ?;";
+    sqlite3_stmt* stmt = nullptr;
+
+    int result = sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr);
+    if(result != SQLITE_OK){
+        cerr << "Query preparion failed" << sqlite3_errmsg(db) <<endl;
+        return false;
+    }
+    
+    sqlite3_bind_int(stmt, 1, id);
+
+    result = sqlite3_step(stmt);
+    if(result == SQLITE_ROW){
+    loan.userId = sqlite3_column_int(stmt, 1);
+    loan.bookId = sqlite3_column_int(stmt, 2);
+    loan.borrowDate =  reinterpret_cast<const char*>(
+        sqlite3_column_text(stmt, 3)
+        );
+    loan.dueDate=  reinterpret_cast<const char*>(
+        sqlite3_column_text(stmt, 4)
+        );
+    const unsigned char* returnText = sqlite3_column_text(stmt, 5);
+
+        loan.returnDate = returnText
+            ? reinterpret_cast<const char*>(returnText)
+            : "";
+
+
+
+    loan.status =  reinterpret_cast<const char*>(
+       sqlite3_column_text(stmt, 6)
+        );
+
+        sqlite3_finalize(stmt);
+        return true;
+    }
+
+    if(result != SQLITE_DONE){
+        cerr << "Quary failed" << sqlite3_errmsg(db) <<endl;
+    }
+
+    sqlite3_finalize(stmt);
+        return false;
+
+}
